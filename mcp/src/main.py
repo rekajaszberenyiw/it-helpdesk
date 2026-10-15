@@ -1,13 +1,13 @@
 """MCP Server entry point - starts external service MCP servers only.
 
 Architecture:
-- Email MCP:    port 9110 /email (external email API - swappable)
-- Calendar MCP: port 9111 /calendar (external calendar API - swappable)
-- Health:       port 9113 /health (for Docker healthcheck)
+- Email MCP:    port 9110 /email (security alert emails)
+- Ticket MCP:   port 9112 /ticket (IT Service Desk ticketing - Jira/ServiceNow mock)
+- Health/metrics: port 9113 (/health for Docker healthcheck, /metrics for Prometheus)
 
 NOT behind MCP (kept inside the app):
 - PostgreSQL: checkpointing, pending tasks, approval queue (stateful, needs thread_id)
-- ChromaDB: contacts, preferences, facts (fast direct access, agent-specific)
+- ChromaDB: contacts, preferences, facts, knowledge base (fast direct access)
 """
 
 import asyncio
@@ -15,33 +15,40 @@ import logging
 import threading
 
 import uvicorn
-from fastapi import FastAPI
-
 from email_server import email_mcp
-from calendar_server import calendar_mcp
+from fastapi import FastAPI, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from ticket_server import ticket_mcp
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("mcp-servers")
 
-# Health check FastAPI app (lightweight, for Docker healthcheck)
+# Health and metrics app (lightweight; runs in a thread next to the MCP servers)
 health_app = FastAPI(title="MCP Health Check")
 
 
 @health_app.get("/health")
 async def health():
-    return {"status": "ok", "servers": ["email", "calendar"]}
+    return {"status": "ok", "servers": ["email", "ticket"]}
+
+
+@health_app.get("/metrics")
+async def metrics():
+    return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 async def run_servers():
     """Start MCP servers concurrently (external services only)."""
     email_server = email_mcp.run_async(transport="http", host="0.0.0.0", port=9110, path="/email")
-    calendar_server = calendar_mcp.run_async(transport="http", host="0.0.0.0", port=9111, path="/calendar")
+    ticket_server = ticket_mcp.run_async(
+        transport="http", host="0.0.0.0", port=9112, path="/ticket"
+    )
 
     logger.info("MCP servers started (external services only):")
     logger.info("  Email:    http://0.0.0.0:9110/email")
-    logger.info("  Calendar: http://0.0.0.0:9111/calendar")
+    logger.info("  Ticket:   http://0.0.0.0:9112/ticket")
 
-    await asyncio.gather(email_server, calendar_server)
+    await asyncio.gather(email_server, ticket_server)
 
 
 def run_health_server():

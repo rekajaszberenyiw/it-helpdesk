@@ -13,24 +13,24 @@ from src.store.persistent import ApprovalStore
 @pytest.mark.asyncio
 async def test_submit_for_approval(approval_service):
     action = await approval_service.submit_for_approval(
-        action_type=ActionType.SEND_REPLY,
+        action_type=ActionType.CREATE_IT_TICKET,
         description="Send reply to test email",
         payload={"body": "Hello"},
         reasoning="Test reasoning",
     )
     assert action.status == ApprovalStatus.PENDING
-    assert action.action_type == ActionType.SEND_REPLY
+    assert action.action_type == ActionType.CREATE_IT_TICKET
 
 
 @pytest.mark.asyncio
 async def test_get_pending_actions(approval_service):
     await approval_service.submit_for_approval(
-        action_type=ActionType.SEND_REPLY,
+        action_type=ActionType.CREATE_IT_TICKET,
         description="Action 1",
         payload={},
     )
     await approval_service.submit_for_approval(
-        action_type=ActionType.SCHEDULE_FOLLOWUP,
+        action_type=ActionType.SEND_SECURITY_ALERT,
         description="Action 2",
         payload={},
     )
@@ -41,7 +41,7 @@ async def test_get_pending_actions(approval_service):
 @pytest.mark.asyncio
 async def test_approve_action(approval_service):
     action = await approval_service.submit_for_approval(
-        action_type=ActionType.SEND_REPLY,
+        action_type=ActionType.CREATE_IT_TICKET,
         description="Test",
         payload={"body": "Hi"},
     )
@@ -57,7 +57,7 @@ async def test_approve_action(approval_service):
 @pytest.mark.asyncio
 async def test_reject_action(approval_service):
     action = await approval_service.submit_for_approval(
-        action_type=ActionType.SEND_REPLY,
+        action_type=ActionType.CREATE_IT_TICKET,
         description="Test",
         payload={"body": "Hi"},
     )
@@ -74,7 +74,7 @@ async def test_reject_action(approval_service):
 @pytest.mark.asyncio
 async def test_modify_action(approval_service):
     action = await approval_service.submit_for_approval(
-        action_type=ActionType.SEND_REPLY,
+        action_type=ActionType.CREATE_IT_TICKET,
         description="Test",
         payload={"body": "Original"},
     )
@@ -105,7 +105,7 @@ async def test_decide_nonexistent_action(approval_service):
 async def test_get_pending_excludes_decided(approval_service):
     """Decided actions should not appear in pending list."""
     action = await approval_service.submit_for_approval(
-        action_type=ActionType.SEND_REPLY,
+        action_type=ActionType.CREATE_IT_TICKET,
         description="Test",
         payload={},
     )
@@ -131,7 +131,7 @@ async def test_approval_store_persistence():
 
     # Submit action
     action = await service.submit_for_approval(
-        action_type=ActionType.SEND_REPLY,
+        action_type=ActionType.CREATE_IT_TICKET,
         description="Test persistence",
         payload={"body": "Hello"},
     )
@@ -139,7 +139,7 @@ async def test_approval_store_persistence():
     # Verify it's in the store
     stored = await store.load(action.id)
     assert stored is not None
-    assert stored["action_type"] == "send_reply"
+    assert stored["action_type"] == "create_it_service_ticket"
     assert stored["description"] == "Test persistence"
 
 
@@ -152,7 +152,7 @@ async def test_approval_store_load_on_startup():
     # First service: submit and persist
     service1 = ApprovalService(approval_store=store)
     action = await service1.submit_for_approval(
-        action_type=ActionType.SEND_REPLY,
+        action_type=ActionType.CREATE_IT_TICKET,
         description="Persisted action",
         payload={"body": "Hello"},
     )
@@ -170,13 +170,13 @@ async def test_pending_actions_are_user_scoped():
 
     service = ApprovalService()
     await service.submit_for_approval(
-        action_type=ActionType.SEND_REPLY,
+        action_type=ActionType.CREATE_IT_TICKET,
         description="User A action",
         payload={},
         user_id="user-a",
     )
     await service.submit_for_approval(
-        action_type=ActionType.SEND_REPLY,
+        action_type=ActionType.CREATE_IT_TICKET,
         description="User B action",
         payload={},
         user_id="user-b",

@@ -1,0 +1,7 @@
+template: |
+  Rewrite this user query into technical keywords for vector search:
+
+  User query: {user_query}
+
+variables:
+  - user_query

@@ -157,7 +157,10 @@ class AuthMiddleware(BaseHTTPMiddleware):
         # Validate API key from header
         api_key = request.headers.get("X-API-Key")
         if not api_key:
-            logger.warning("auth_missing_api_key", client_ip=request.client.host if request.client else "unknown")
+            logger.warning(
+                "auth_missing_api_key",
+                client_ip=request.client.host if request.client else "unknown",
+            )
             return JSONResponse(
                 status_code=401,
                 content={"detail": "Missing X-API-Key header."},
@@ -165,7 +168,10 @@ class AuthMiddleware(BaseHTTPMiddleware):
 
         # Constant-time comparison to prevent timing attacks
         if not self._constant_time_compare(api_key, settings.api_key):
-            logger.warning("auth_invalid_api_key", client_ip=request.client.host if request.client else "unknown")
+            logger.warning(
+                "auth_invalid_api_key",
+                client_ip=request.client.host if request.client else "unknown",
+            )
             return JSONResponse(
                 status_code=403,
                 content={"detail": "Invalid API key."},

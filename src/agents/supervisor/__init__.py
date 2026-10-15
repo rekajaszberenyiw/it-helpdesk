@@ -1,23 +1,18 @@
-"""Supervisor and Worker agents for the email processing workflow.
-
-Implements the Supervisor pattern where:
-- Supervisor (Orchestrator): LLM-based routing that decides which worker runs next
-- Workers: Tool-using agents that perform specific tasks
-- Human-in-the-loop: Approval gate before actions are executed
+"""Supervisor and workers for IT policy routing and approved actions.
 
 Prompts are loaded from YAML templates in src/agents/prompts/templates/.
 """
 
-from src.agents.supervisor.compose_worker import ComposeWorker
-from src.agents.supervisor.schedule_worker import ScheduleWorker
-from src.agents.supervisor.summarize_worker import SummarizeWorker
-from src.agents.supervisor.supervisor import SupervisorAgent
+from src.agents.supervisor.action_composer_worker import ActionComposerWorker
+from src.agents.supervisor.chitchat_worker import ChitchatWorker
+from src.agents.supervisor.intent_worker import IntentWorker
+from src.agents.supervisor.supervisor import route_next_step
 from src.agents.supervisor.triage_worker import TriageWorker
 
 __all__ = [
-    "SupervisorAgent",
+    "route_next_step",
+    "IntentWorker",
+    "ChitchatWorker",
     "TriageWorker",
-    "ComposeWorker",
-    "ScheduleWorker",
-    "SummarizeWorker",
+    "ActionComposerWorker",
 ]

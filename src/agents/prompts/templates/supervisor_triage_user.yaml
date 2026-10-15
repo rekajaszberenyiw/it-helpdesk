@@ -1,21 +1,9 @@
 template: |
-  Classify this email:
+  Classify this IT helpdesk query:
 
-  From: {from_name} <{from_email}>
-  To: {to_addresses}
-  Subject: {subject}
-  Body:
-  {body}
+  User query: {user_query}
 
-  Additional context from memory:
-  {memory_context}
-
-  First use your tools to gather context about the sender and topic, then classify the email.
+  Determine the category, priority, and provide reasoning.
 
 variables:
-  - from_name
-  - from_email
-  - to_addresses
-  - subject
-  - body
-  - memory_context
+  - user_query

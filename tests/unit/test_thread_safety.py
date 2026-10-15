@@ -13,8 +13,6 @@ from src.core.circuit_breaker import CircuitBreaker, CircuitState
 from src.memory.short_term import InMemoryShortTermStore
 from src.services.approval_service import ApprovalService
 from src.store.persistent import ApprovalStore
-from src.tools.calendar_client import CalendarClient
-from src.tools.email_client import EmailClient
 
 
 async def _failure() -> str:
@@ -53,60 +51,6 @@ class TestCircuitBreakerThreadSafety:
         # Wait for half-open
         await asyncio.sleep(0.15)
         assert breaker.state == CircuitState.HALF_OPEN
-
-
-class TestEmailClientThreadSafety:
-    """Test that EmailClient operations are thread-safe."""
-
-    @pytest.mark.asyncio
-    async def test_concurrent_email_access(self):
-        """Multiple concurrent email reads should not cause issues."""
-        client = EmailClient()
-
-        # Run 20 concurrent fetches
-        tasks = [client.fetch_inbox(limit=5) for _ in range(20)]
-        results = await asyncio.gather(*tasks)
-
-        # All should return valid results
-        assert all(len(r) > 0 for r in results)
-
-    @pytest.mark.asyncio
-    async def test_concurrent_label_application(self):
-        """Concurrent label operations should not corrupt state."""
-        client = EmailClient()
-
-        # Apply labels concurrently to the same email
-        async def apply_label(label):
-            return await client.apply_labels("msg-001", [label])
-
-        from src.api.models.email import EmailLabel
-        tasks = [
-            apply_label(EmailLabel.ACTION_REQUIRED),
-            apply_label(EmailLabel.FOLLOW_UP),
-        ]
-        results = await asyncio.gather(*tasks)
-        assert all(r is True for r in results)
-
-
-class TestCalendarClientThreadSafety:
-    """Test that CalendarClient operations are thread-safe."""
-
-    @pytest.mark.asyncio
-    async def test_concurrent_event_access(self):
-        """Multiple concurrent calendar reads should not cause issues."""
-        from datetime import datetime, timedelta
-        client = CalendarClient()
-
-        # Get events for next 7 days
-        start = datetime.now()
-        end = start + timedelta(days=7)
-
-        # Run 20 concurrent event fetches
-        tasks = [client.get_events(start, end) for _ in range(20)]
-        results = await asyncio.gather(*tasks)
-
-        # All should return valid results (empty list is valid)
-        assert all(isinstance(r, list) for r in results)
 
 
 class TestShortTermMemoryThreadSafety:
@@ -166,7 +110,7 @@ class TestApprovalServiceThreadSafety:
         # Submit 20 actions concurrently (all with same user_id for easy retrieval)
         tasks = [
             service.submit_for_approval(
-                action_type=ActionType.SEND_REPLY,
+                action_type=ActionType.CREATE_IT_TICKET,
                 description=f"Action {i}",
                 payload={"index": i},
                 user_id="test-user",
@@ -196,7 +140,10 @@ class TestApprovalStoreThreadSafety:
 
         # Save 10 items concurrently
         tasks = [
-            store.save(f"action-{i}", {"id": f"action-{i}", "status": "pending", "user_id": f"user-{i}"})
+            store.save(
+                f"action-{i}",
+                {"id": f"action-{i}", "status": "pending", "user_id": f"user-{i}"},
+            )
             for i in range(10)
         ]
         await asyncio.gather(*tasks)

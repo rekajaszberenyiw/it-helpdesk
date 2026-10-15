@@ -17,11 +17,10 @@ class ApprovalStatus(StrEnum):
 
 
 class ActionType(StrEnum):
-    SEND_REPLY = "send_reply"
-    APPLY_LABEL = "apply_label"
-    SCHEDULE_FOLLOWUP = "schedule_followup"
-    ARCHIVE = "archive"
-    FORWARD = "forward"
+    """Side-effect actions; values are the MCP tool names that execute them."""
+
+    CREATE_IT_TICKET = "create_it_service_ticket"
+    SEND_SECURITY_ALERT = "send_security_alert_email"
 
 
 class PendingAction(BaseModel):
@@ -34,7 +33,8 @@ class PendingAction(BaseModel):
     created_at: datetime = Field(default_factory=_utcnow)
     status: ApprovalStatus = ApprovalStatus.PENDING
     agent_reasoning: str = ""
-    thread_id: str = ""  # LangGraph thread_id for resuming interrupted workflows
+    thread_id: str = ""  # LangGraph checkpoint run id for resuming interrupted workflows
+    chat_thread_id: str = ""  # Chat history key where the approval outcome is recorded
     expires_at: datetime | None = None  # Timeout for approval; None means no timeout
 
 
@@ -52,3 +52,4 @@ class ApprovalResponse(BaseModel):
     status: ApprovalStatus
     executed: bool
     message: str
+    execution_result: dict[str, Any] | None = None  # Output of the execute node, if it ran

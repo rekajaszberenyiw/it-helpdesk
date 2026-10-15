@@ -78,7 +78,11 @@ async def init_mcp_client() -> list[Any]:
         tools = await client.get_tools()
         container._mcp_tools = tools
         MCP_CONNECTIONS.labels(server_name="mcp_servers").set(len(settings.mcp_servers))
-        logger.info("external_mcp_tools_loaded", count=len(tools))
+        logger.info(
+            "external_mcp_tools_loaded",
+            count=len(tools),
+            tool_names=[tool.name for tool in tools],
+        )
         return tools
     except Exception as e:
         # Record failure in circuit breaker

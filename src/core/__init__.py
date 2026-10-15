@@ -1,4 +1,4 @@
-"""Core module: shared infrastructure for the email agent.
+"""Core module: shared infrastructure for the IT helpdesk agent.
 
 Contains configuration, dependencies, LLM factories, observability,
 and prompt template loading — everything that's shared across layers.

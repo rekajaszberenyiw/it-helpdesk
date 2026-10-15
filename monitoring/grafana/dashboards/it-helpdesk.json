@@ -1,0 +1,190 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Pending approvals",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "pending_approvals", "legendFormat": "Pending" } ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Approval decisions (1h)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "sum(increase(approval_decisions_total[1h]))", "legendFormat": "Decisions" } ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Intent classifications (1h)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "sum(increase(intent_classifications_total[1h]))", "legendFormat": "Intents" } ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "App tool failures (1h)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "sum(increase(tool_calls_total{status=\"failed\"}[1h]))", "legendFormat": "Failures" } ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "MCP tool failures (1h)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "sum(increase(mcp_tool_calls_total{status=\"failed\"}[1h]))", "legendFormat": "Failures" } ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "MCP servers up",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "sum(up{job=\"mcp\"})", "legendFormat": "Up" } ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "App tool calls per second (by tool)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "sum by (tool, status) (rate(tool_calls_total[5m]))", "legendFormat": "{{tool}} ({{status}})" } ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "MCP tool calls per second (server side, by tool)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "sum by (tool, status) (rate(mcp_tool_calls_total[5m]))", "legendFormat": "{{tool}} ({{status}})" } ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Tool latency P95 (app: RAG and MCP calls)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "histogram_quantile(0.95, sum by (le, tool) (rate(tool_call_duration_seconds_bucket[5m])))", "legendFormat": "{{tool}}" } ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "MCP tool latency P95 (server side)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "histogram_quantile(0.95, sum by (le, tool) (rate(mcp_tool_duration_seconds_bucket[5m])))", "legendFormat": "{{tool}}" } ]
+    },
+    {
+      "id": 11,
+      "type": "bargauge",
+      "title": "Intent classifications (1h, by type)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 20 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "instant": true, "expr": "sum by (request_type) (increase(intent_classifications_total[1h]))", "legendFormat": "{{request_type}}" } ]
+    },
+    {
+      "id": 12,
+      "type": "bargauge",
+      "title": "Approval decisions (1h, by action)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 20 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "instant": true, "expr": "sum by (decision, action_type) (increase(approval_decisions_total[1h]))", "legendFormat": "{{action_type}} ({{decision}})" } ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Pending approvals over time",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 20 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "pending_approvals", "legendFormat": "Pending" } ]
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "MCP connections active",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 28 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "mcp_connections_active", "legendFormat": "{{server_name}}" } ]
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "MCP connection errors per second",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 28 },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "sum by (server_name) (rate(mcp_connection_errors_total[5m]))", "legendFormat": "{{server_name}}" } ]
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Short-term memory operations per second",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 28 },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "sum by (operation, store_type) (rate(memory_operations_total[5m]))", "legendFormat": "{{store_type}} {{operation}}" } ]
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Scrape health by target",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 36 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "up", "legendFormat": "{{job}} {{instance}}" } ]
+    },
+    {
+      "id": 18,
+      "type": "bargauge",
+      "title": "App tool calls (1h, by tool)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 36 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "instant": true, "expr": "sum by (tool, status) (increase(tool_calls_total[1h]))", "legendFormat": "{{tool}} ({{status}})" } ]
+    },
+    {
+      "id": 19,
+      "type": "bargauge",
+      "title": "MCP tool calls (1h, by tool)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 36 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "instant": true, "expr": "sum by (tool, status) (increase(mcp_tool_calls_total[1h]))", "legendFormat": "{{tool}} ({{status}})" } ]
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["it-helpdesk"],
+  "templating": { "list": [] },
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "IT Helpdesk Dashboard",
+  "uid": "it-helpdesk-dashboard",
+  "version": 1
+}

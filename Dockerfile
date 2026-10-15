@@ -31,12 +31,9 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 # Copy application source
 COPY src/ ./src/
-COPY demo/ ./demo/
 
-# Non-root user
-RUN useradd --create-home appuser
-RUN mkdir -p /app/data/chroma && chown -R appuser:appuser /app/data
-USER appuser
+# Create data directories
+RUN mkdir -p /app/data/chroma
 
 EXPOSE 8000
 

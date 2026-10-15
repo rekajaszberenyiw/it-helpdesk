@@ -2,7 +2,6 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from pydantic import model_validator
 from pydantic_settings import BaseSettings
 
 # Project root directory (parent of src/)
@@ -12,16 +11,6 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 class Settings(BaseSettings):
     """Application configuration loaded from environment variables."""
 
-    # LLM Provider (openai, gemini, ollama)
-    llm_provider: str = "openai"
-
-    # OpenAI API Configuration
-    openai_api_key: str = ""
-    # Multi-LLM architecture (Task 9)
-    openai_model: str = "gpt-4o"
-    openai_model_refine: str = "gpt-4o-mini"  # Cheaper for refinement
-    openai_model_summarize: str = "gpt-4o-mini"  # Cheaper for summarization
-
     host: str = "0.0.0.0"
     port: int = 8000
     env: str = "development"
@@ -30,7 +19,7 @@ class Settings(BaseSettings):
     short_term_ttl_seconds: int = 3600
 
     log_level: str = "INFO"
-    otel_service_name: str = "email-agent"
+    otel_service_name: str = "it-helpdesk"
     otel_exporter_otlp_endpoint: str = ""
 
     cors_origins: list[str] = ["http://localhost:3000"]
@@ -48,20 +37,13 @@ class Settings(BaseSettings):
     # Comma-separated list of paths that skip authentication (health checks, metrics)
     auth_exempt_paths: str = "/health,/ready,/metrics"
 
-    # PostgreSQL checkpointing (Task 1)
-    postgres_uri: str = "postgresql://postgres:postgres@localhost:5432/email_agent"
+    # PostgreSQL checkpointing
+    postgres_uri: str = "postgresql://postgres:postgres@localhost:5432/it_helpdesk"
     checkpoint_pool_max_size: int = 10
 
-    # Token-aware context management (Task 3)
-    context_window_tokens: int = 8192  # GPT-4o default
-    context_summary_threshold: float = 0.8  # Summarize when >80% full
-    context_summary_keep_messages: int = 4  # Keep last N messages
-
-    # MCP servers (external, discovered via HTTP)
-    # Only truly external services go behind MCP (email, calendar)
-    # Internal state (PostgreSQL, ChromaDB, tasks) stays inside the app
+    # Local MCP mock servers
     mcp_email_uri: str = "http://localhost:9110/email"
-    mcp_calendar_uri: str = "http://localhost:9111/calendar"
+    mcp_ticket_uri: str = "http://localhost:9112/ticket"
 
     # Computed property: dict of MCP server configs for MultiServerMCPClient
     @property
@@ -74,7 +56,7 @@ class Settings(BaseSettings):
         servers: dict[str, dict[str, Any]] = {}
         for name, uri in [
             ("email", self.mcp_email_uri),
-            ("calendar", self.mcp_calendar_uri),
+            ("ticket", self.mcp_ticket_uri),
         ]:
             if uri:
                 servers[name] = {
@@ -85,28 +67,28 @@ class Settings(BaseSettings):
 
     # LLM timeouts and retries
     llm_timeout_seconds: int = 90
-    llm_max_retries: int = 3
+    llm_max_retries: int = 2
     llm_backoff_multiplier: int = 2  # seconds: 1, 2, 4
+    # Per-request budget; keep below the client timeout so abandoned work is cancelled
+    request_timeout_seconds: int = 180
     # LangGraph workflow
     workflow_recursion_limit: int = 25  # Max node executions per workflow run
 
-    # Approval timeout (Task: prevent workflows from hanging indefinitely)
+    # Approval timeout
     approval_timeout_minutes: int = 30  # Auto-reject after 30 minutes of inactivity
 
     # Multi-user workflow context
     default_user_id: str = "default"
     user_id_header_name: str = "X-User-ID"
 
-    # Ollama configuration (local LLM)
+    # Local Ollama/Llama configuration
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.2:latest"
-    ollama_model_refine: str = "llama3.2:latest"
-    ollama_model_summarize: str = "llama3.2:latest"
-
-    # Gemini configuration
-    gemini_model: str = "gemini-2.5-flash"
-    gemini_model_refine: str = "gemini-2.5-flash"
-    gemini_model_summarize: str = "gemini-2.5-flash"
+    # "ollama" is the submitted runtime; "openai_compatible" is for external test runs only
+    llm_provider: str = "ollama"
+    openai_compatible_base_url: str = "https://openrouter.ai/api/v1"
+    openai_compatible_api_key: str = ""
+    openai_compatible_model: str = ""
 
     # LangSmith tracing (optional)
     langchain_tracing_v2: str = ""
@@ -114,20 +96,11 @@ class Settings(BaseSettings):
     langchain_project: str = ""
     langchain_endpoint: str = ""
 
-    model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
-
-    @model_validator(mode="after")
-    def validate_api_key(self) -> "Settings":
-        """Validate that API key is present when using a cloud LLM provider."""
-        if self.env != "test" and self.llm_provider == "openai" and not self.openai_api_key:
-            import warnings
-            warnings.warn(
-                "OPENAI_API_KEY is not set. The application will fail when making LLM calls. "
-                "Set it via environment variable or .env file.",
-                UserWarning,
-                stacklevel=2,
-            )
-        return self
+    model_config = {
+        "env_file": ".env",
+        "env_file_encoding": "utf-8",
+        "extra": "ignore",
+    }
 
 
 @lru_cache

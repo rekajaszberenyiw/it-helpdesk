@@ -1,0 +1,9 @@
+template: |
+  Knowledge Base Excerpts:
+  {context_text}
+
+  User Question: {user_query}
+
+variables:
+  - context_text
+  - user_query

@@ -1,0 +1,7 @@
+template: |
+  Generate 2 alternative phrasings for this query:
+
+  {rewritten_query}
+
+variables:
+  - rewritten_query

@@ -15,7 +15,7 @@ logger = get_logger(__name__)
 @router.get("/health")
 async def health_check():
     """Liveness probe."""
-    return {"status": "healthy", "service": "email-agent"}
+    return {"status": "healthy", "service": "it-helpdesk"}
 
 
 @router.get("/ready")
@@ -24,16 +24,18 @@ async def readiness_check():
     checks: dict[str, str] = {}
     try:
         container = get_container()
-        # Verify email client can respond
-        await container.email_client.fetch_inbox(limit=1)
-        checks["email_client"] = "ok"
+        available_tools = {tool.name for tool in container._mcp_tools}
+        required_tools = {"create_it_service_ticket", "send_security_alert_email"}
+        missing_tools = required_tools - available_tools
+        checks["mcp_tools"] = "ok" if not missing_tools else f"missing: {sorted(missing_tools)}"
         checks["memory_short_term"] = "ok"
         checks["approval_service"] = "ok"
     except Exception as e:
         checks["error"] = str(e)
         return {"status": "degraded", "checks": checks}
 
-    return {"status": "ready", "checks": checks, "env": get_settings().env}
+    status = "ready" if checks["mcp_tools"] == "ok" else "degraded"
+    return {"status": status, "checks": checks, "env": get_settings().env}
 
 
 @router.get("/metrics")

@@ -8,8 +8,9 @@ desktop.ini
 # Virtual environments
 venv/
 .venv/
+.venv_new/
 
-# Data
+# Local Chroma databases are runtime data stored in named volumes.
 data/
 
 # IDE

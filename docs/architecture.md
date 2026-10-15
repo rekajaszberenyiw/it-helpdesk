@@ -1,217 +1,83 @@
-# Email Agent Architecture
+# IT Helpdesk Architecture
 
-## Supervisor Pattern
+## Main Workflow
 
 ```mermaid
-graph TB
-    subgraph API["FastAPI API"]
-        A[POST /emails/process]
-        B[POST /approvals/decide]
-        C[GET /approvals/pending]
-    end
-
-    subgraph Supervisor["Supervisor Agent (LLM)"]
-        S[Supervisor Decision]
-    end
-
-    subgraph Workers["Tool-Using Workers"]
-        T[Triage Worker]
-        CO[Compose Worker]
-        SC[Schedule Worker]
-        SU[Summarize Worker]
-    end
-
-    subgraph Human["Human-in-the-Loop"]
-        H[Approval Gate]
-        D[Human Decision]
-    end
-
-    subgraph Execution["Execute Node"]
-        E[Execute Actions]
-    end
-
-    subgraph Tools["LangChain Tools"]
-        E1[fetch_inbox]
-        E2[get_email]
-        E3[get_thread]
-        E4[send_reply]
-        E5[apply_labels]
-        E6[schedule_followup]
-        E7[get_pending_tasks]
-        E8[get_calendar_events]
-        E9[search_contacts]
-        E10[get_user_preferences]
-        E11[search_facts]
-    end
-
-    subgraph Storage["PostgreSQL"]
-        P1[(Checkpoints)]
-        P2[(Approvals)]
-        P3[(Memory)]
-        P4[(Tasks)]
-    end
-
-    subgraph LLM["Ollama / LLM"]
-        L[llama3.2:latest]
-    end
-
-    A --> S
-    B --> H
-    S -->|triage| T
-    S -->|compose| CO
-    S -->|schedule| SC
-    S -->|summarize| SU
-    S -->|human_approval| H
-    S -->|done| END
-
+graph TD
+    API[FastAPI chat route] --> G[Guardrails]
+    G --> S[Supervisor router]
+    S -->|intent first| IN[Intent worker]
+    IN -->|chitchat| CC[Chitchat reply]
+    CC --> END[End]
+    IN -->|question| RW[RAG worker]
+    IN -->|action| T[Triage worker]
+    RW -->|search_it_policies| RAG[Dedicated RAG subgraph]
+    RAG --> S
     T --> S
-    CO --> S
-    SC --> S
-    SU --> S
-
-    H -->|approve| E
-    H -->|reject| S
-    E --> S
-
-    T -.-> Tools
-    CO -.-> Tools
-    SC -.-> Tools
-    SU -.-> Tools
-
-    S -.-> LLM
-    T -.-> LLM
-    CO -.-> LLM
-    SU -.-> LLM
-
-    S -.-> Storage
-    T -.-> Storage
-    CO -.-> Storage
-    SC -.-> Storage
-    SU -.-> Storage
-    H -.-> Storage
-    E -.-> Storage
+    S -->|action, no draft| AC[Action composer]
+    AC --> S
+    S -->|action, proposed action| H[Human approval interrupt]
+    S -->|question, answered| END
+    H -->|approved| X[Execute]
+    H -->|rejected| END
+    X -->|mapped MCP call| MCP[Ticket or security-alert mock]
+    X --> END
+    RET[Policy retriever] --> DB[(ChromaDB policy collection)]
+    RAG --> RET
+    H -. approval and checkpoint state .-> PG[(PostgreSQL)]
+    API[FastAPI chat route] -. checkpoint state .-> PG
 ```
 
-## Workflow Flow
+The main `StateGraph` contains nine nodes: `guardrails`, `supervisor`, `intent`, `chitchat`, `triage`, `it_rag`, `action_composer`, `human_approval`, and `execute`. The supervisor is a deterministic router (`route_next_step` in `src/agents/supervisor/supervisor.py`): it reads the state and picks the next node without an LLM call, and every worker returns to it. Each worker writes its own output field on every exit path, so the graph cannot loop. The intent worker is the only LLM call before the branch. It classifies the request as `chitchat`, `question`, or `action`:
 
-```mermaid
-sequenceDiagram
-    participant User
-    participant API
-    participant ContextCheck
-    participant Supervisor
-    participant Worker
-    participant Human
-    participant Execute
-    participant LLM
-    participant DB
+- `chitchat`: a reply without triage, RAG, or actions.
+- `question`: RAG answers the question. Triage, approval, and side effects are skipped, and the composer does not propose an action.
+- `action`: triage, then the action composer, then human approval, then execution. RAG is not called.
 
-    User->>API: POST /emails/process
-    API->>ContextCheck: initial state
-    ContextCheck->>DB: load long-term memory (ChromaDB)
-    DB-->>ContextCheck: contacts, preferences, facts
-    ContextCheck->>Supervisor: state + memory_context
-    Supervisor->>LLM: decide next worker
-    LLM-->>Supervisor: triage
-    Supervisor->>Worker: invoke triage
-    Worker->>LLM: bind_tools + structured output
-    LLM-->>Worker: EmailTriageResult
-    Worker-->>Supervisor: triage_result
-    Supervisor->>LLM: decide next worker
-    LLM-->>Supervisor: compose
-    Supervisor->>Worker: invoke compose
-    Worker->>LLM: bind_tools + structured output
-    LLM-->>Worker: DraftReplyResponse
-    Worker-->>Supervisor: draft_reply
-    Supervisor->>LLM: decide next worker
-    LLM-->>Supervisor: schedule
-    Supervisor->>Worker: invoke schedule
-    Worker-->>Supervisor: pending_actions
-    Supervisor->>LLM: decide next worker
-    LLM-->>Supervisor: human_approval
-    Supervisor->>Human: interrupt()
-    Human->>DB: save pending approval
-    DB-->>Human: checkpoint saved
+The workflow also clears `proposed_action` for any request that is not `action`, so a ticket or alert can only come from the action path.
 
-    Note over User,Human: Workflow paused here
+The RAG subgraph is separate and has three nodes: query rewriting, policy retrieval, and answer synthesis. The main graph reaches it through the worker-mapped `search_it_policies` tool. Each LLM call and the search log start and duration events (`rag_llm_call_started`, `rag_llm_call_completed`, `rag_llm_call_failed`, `rag_search_results` with `duration_ms`). Each RAG LLM call is capped at `LLM_TIMEOUT_SECONDS`; a stalled rewrite or multi-query call falls back to the original query.
 
-    User->>API: POST /approvals/decide (approve)
-    API->>Execute: resume workflow
-    Execute->>DB: apply actions
-    Execute-->>Supervisor: actions executed
-    Supervisor->>LLM: decide next worker
-    LLM-->>Supervisor: done
-    Supervisor-->>API: workflow complete
-    API-->>User: 200 OK
-```
+## Worker Tool Map
 
-## Multi-User Isolation
+`src/tools/tool_loader.py` defines the allowed tools and `src/core/dependencies.py` injects the resulting map into workflow configuration.
 
-```mermaid
-graph LR
-    subgraph UserA["User A (user-a)"]
-        WA[Workflow: user-a:thread-1]
-        PA[Approvals: user-a]
-        MA[Memory: user-a]
-    end
+| Worker | Allowed tools |
+|--------|---------------|
+| `triage` | None |
+| `it_rag` | `search_it_policies` |
+| `action_composer` | None |
+| `execute` | `create_it_service_ticket`, `send_security_alert_email` |
 
-    subgraph UserB["User B (user-b)"]
-        WB[Workflow: user-b:thread-2]
-        PB[Approvals: user-b]
-        MB[Memory: user-b]
-    end
+The action composer proposes an action; it does not invoke MCP side effects. The execute node selects the mapped MCP tool only after approval. The ticket and security-alert servers are local mocks that return simulated results.
 
-    subgraph PostgreSQL
-        WA -.-> PostgreSQL
-        PA -.-> PostgreSQL
-        MA -.-> PostgreSQL
-        WB -.-> PostgreSQL
-        PB -.-> PostgreSQL
-        MB -.-> PostgreSQL
-    end
-```
+## Approval Flow
 
-## Component Layers
+1. The action composer creates a draft and may propose one of the two supported actions.
+2. The workflow registers a pending approval and reaches LangGraph `interrupt()`.
+3. The UI sends an approve or reject decision through the approvals API.
+4. Approval resumes the checkpoint and calls the matching execute tool. Rejection ends without an MCP call. The decide response carries `execution_result` and an accurate `executed`/`message`, and the outcome is appended to the chat history under the chat thread id.
 
-| Layer | Component | Responsibility |
-|-------|-----------|----------------|
-| **API** | FastAPI routes | REST endpoints, streaming, auth |
-| **Supervisor** | SupervisorAgent | LLM-based routing decision |
-| **Workers** | Triage/Compose/Schedule/Summarize | Tool-using agents with structured output |
-| **Tools** | LangChain tools | Email, calendar, memory operations |
-| **Memory** | Short-term + Long-term | Conversation history + ChromaDB facts |
-| **Checkpoint** | AsyncPostgresSaver | Persistent workflow state |
-| **Approval** | ApprovalStore | Human-in-the-loop queue |
-| **Observability** | OpenTelemetry + Prometheus | Tracing, metrics, structured logging |
+PostgreSQL stores LangGraph checkpoints and approval actions. Approval persistence also has an in-process cache for operation when the database pool is unavailable. The PostgreSQL user store supports demo UI login only; role-based API authorization is out of scope.
 
-## Prompt Templates
+## Retrieval and Ingestion
 
-All prompts are loaded from YAML files in `src/agents/prompts/templates/`:
+- ChromaDB contains the IT policy knowledge base; it is not used for long-term user memory.
+- `PolicyDocumentIngestor` parses Markdown, TXT, and text-based PDF files. PDF extraction uses pypdf and does not provide OCR for scanned pages.
+- Chunks retain source, section, sequence, and available page metadata. Metadata values are kept compatible with ChromaDB.
+- Retrieved evidence and citations flow into the response state and Streamlit UI.
 
-```
-templates/
-├── supervisor_system.yaml               # Supervisor routing prompt
-├── supervisor_triage_system.yaml        # Triage worker system prompt
-├── supervisor_triage_user.yaml
-├── supervisor_compose_system.yaml       # Compose worker system prompt
-├── supervisor_compose_user.yaml
-├── supervisor_schedule_system.yaml      # Schedule worker system prompt
-├── supervisor_schedule_user.yaml
-├── supervisor_summarize_system.yaml     # Summarize worker system prompt
-└── supervisor_summarize_user.yaml
-```
+## Runtime Boundaries
 
-## File Structure
+| Component | Responsibility |
+|-----------|----------------|
+| FastAPI | Synchronous chat, SSE chat, approvals, ingestion, health, and metrics routes |
+| LangGraph | Guardrails, LLM routing, workers, approval interrupt, and approved execution |
+| Ollama | One local Llama model used by the runtime agent |
+| ChromaDB | Policy document retrieval |
+| PostgreSQL | Workflow checkpoints, approval actions, and demo users |
+| Short-term store | In-memory conversation history with TTL |
+| MCP mocks | Simulated IT ticket creation and security-alert delivery |
+| Streamlit | Chat, graph progress, policy ingestion, and approval demonstration |
 
-```
-src/agents/supervisor/
-├── __init__.py              # Re-exports
-├── prompts.py               # YAML prompt loader
-├── supervisor.py            # SupervisorAgent (LLM routing)
-├── triage_worker.py         # TriageWorker (LLM-based, tool-using)
-├── compose_worker.py        # ComposeWorker (LLM-based, tool-using)
-├── schedule_worker.py       # ScheduleWorker (LLM-based, tool-using, rule fallback)
-├── summarize_worker.py      # SummarizeWorker (LLM-based, tool-using)
-├── workers.py               # Re-exports from individual modules
-└── workflow.py              # Graph builder + compiler
-```
+The Streamlit admin/employee distinction is a UI convenience, not a security boundary. Do not expose the default development stack to an untrusted network.

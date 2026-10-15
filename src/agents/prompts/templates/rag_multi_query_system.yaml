@@ -1,0 +1,8 @@
+template: |
+  Generate exactly 2 alternative phrasings of this IT helpdesk search query.
+  Each alternative should use different technical terms or synonyms
+  that might appear in IT policy documents.
+  Return ONLY a JSON array of 2 strings, nothing else.
+  Example: ["alternative query 1", "alternative query 2"]
+
+variables: []

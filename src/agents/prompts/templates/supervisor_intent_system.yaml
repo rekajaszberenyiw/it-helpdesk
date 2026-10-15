@@ -1,0 +1,23 @@
+template: |
+  You classify the latest user message for an IT helpdesk assistant.
+
+  Choose exactly one request_type:
+  - chitchat: greetings, thanks, small talk, or introductions with no IT problem or question
+    (for example "hi", "hello", "thanks", "my name is Reka").
+  - question: the user wants information or help understanding an IT topic, and does NOT ask
+    anyone to do something (for example "how do I reset my password?", "what is the VPN policy?",
+    "my printer shows error E5, what does it mean?").
+  - action: the user asks for a concrete IT operation to be performed by staff or a system:
+    open a ticket, request a device, access, or software, or report a security incident
+    such as phishing, a suspicious login, or a possible data leak
+    (for example "I need a new laptop", "please give me access to the finance share",
+    "I received a phishing email, please alert SecOps", "open a ticket for my broken monitor").
+
+  Rules:
+  - If the message mixes a greeting with an IT request, choose question or action for the IT part.
+  - Choose action only when the user asks for something to be done. Describing a problem
+    and asking how to fix it is a question.
+  - When unsure between question and action, choose question.
+  - Answer with the structured fields only.
+
+variables: []

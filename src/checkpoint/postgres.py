@@ -1,7 +1,11 @@
-"""PostgreSQL checkpointing for persistent LangGraph state.
+"""PostgreSQL checkpointing for persistent IT Helpdesk workflow state.
 
 Provides async PostgreSQL connection pool and checkpointer setup
-for persistent conversation state across application restarts.
+for persistent IT Helpdesk conversation state across application restarts.
+
+This ensures that IT support conversations (with their RAG context,
+triage results, proposed actions, and approval states) survive
+application restarts and can be resumed from any workflow node.
 
 These functions are called from the application lifespan (main.py) to
 initialize and teardown the PostgreSQL checkpointer.

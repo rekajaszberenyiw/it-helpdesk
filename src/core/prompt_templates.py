@@ -1,12 +1,8 @@
 """Prompt templates: loads individual YAML prompt templates with explicit variables.
 
-Each prompt is stored in a separate YAML file under `agents/prompts/templates/`:
-  templates/triage_system.yaml
-  templates/triage_user.yaml
-  templates/summarize_system.yaml
-  ...
+Each prompt is stored in a YAML file under `agents/prompts/templates/`.
 
-Format (matching rag-api pattern):
+Format:
   template: |
     Your prompt template here with {variables}
   variables:
@@ -18,7 +14,7 @@ from pathlib import Path
 
 import yaml
 
-# Templates are still in agents/prompts/templates/ (domain-specific)
+# Templates are stored with the agent domain code.
 _TEMPLATES_DIR = Path(__file__).parent.parent / "agents" / "prompts" / "templates"
 
 _cache: dict[str, dict] | None = None
@@ -39,7 +35,7 @@ def _load() -> dict[str, dict]:
 def get_prompt(agent: str, role: str) -> str:
     """Get a prompt template by agent name and role (system/user).
 
-    Example: get_prompt("triage", "system") loads templates/triage_system.yaml
+    Example: get_prompt("supervisor_triage", "system") loads the triage system prompt.
     """
     prompts = _load()
     key = f"{agent}_{role}"
@@ -55,7 +51,7 @@ def get_prompt(agent: str, role: str) -> str:
 def get_prompt_variables(agent: str, role: str) -> list[str]:
     """Get the list of declared variables for a prompt template.
 
-    Example: get_prompt_variables("triage", "user") -> ["from_name", "from_email", ...]
+    Example: get_prompt_variables("supervisor_triage", "user") returns declared variables.
     """
     prompts = _load()
     key = f"{agent}_{role}"

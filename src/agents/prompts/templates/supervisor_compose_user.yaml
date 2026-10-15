@@ -1,22 +1,27 @@
 template: |
-  Draft a reply to this email:
+  Compose a response to this IT helpdesk query:
 
-  From: {from_name} <{from_email}>
-  Subject: {subject}
-  Body:
-  {body}
+  User name: {user_name}
+  User query: {user_query}
+  Request type: {request_type}
 
-  Thread context:
-  {thread_context}
+  Category: {category} | Priority: {priority}
 
-  User instructions: {instructions}
+  RAG knowledge-base answer:
+  {rag_answer}
 
-  First use your tools to gather context, then draft the reply.
+  Knowledge-base excerpts:
+  {context_text}
+
+  Draft a helpful, professional response. Address the user directly by their name "{user_name}" in the greeting (e.g., "Dear {user_name}," or "Hello {user_name},"). Do NOT use brackets around the name.
+  If the request type is "action" and a support ticket or a security alert is needed,
+  propose it as a proposed_action. For any other request type, set proposed_action to null.
 
 variables:
-  - from_name
-  - from_email
-  - subject
-  - body
-  - thread_context
-  - instructions
+  - user_query
+  - user_name
+  - request_type
+  - category
+  - priority
+  - rag_answer
+  - context_text

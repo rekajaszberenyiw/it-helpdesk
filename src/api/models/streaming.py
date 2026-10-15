@@ -5,7 +5,7 @@ from enum import StrEnum
 from functools import partial
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_serializer
 
 _utcnow = partial(datetime.now, UTC)
 
@@ -29,6 +29,26 @@ class StreamingEvent(BaseModel):
     thread_id: str = ""
     seq_num: int = 0  # Sequence number for ordering LLM calls
     data: dict[str, Any] = Field(default_factory=dict)
+
+    @model_serializer
+    def serialize_model(self):
+        # Access __dict__ directly to avoid recursion
+        all_fields = self.__dict__.copy()
+        base_keys = {"type", "timestamp", "thread_id", "seq_num", "data"}
+        extra_data = {
+            key: value
+            for key, value in all_fields.items()
+            if key not in base_keys and value is not None and value != ""
+        }
+
+        return {
+            "type": self.type,
+            "event_type": self.type,
+            "timestamp": self.timestamp.isoformat(),
+            "thread_id": self.thread_id,
+            "seq_num": self.seq_num,
+            "data": {**self.data, **extra_data},
+        }
 
 
 class ContentDeltaEvent(StreamingEvent):
@@ -76,6 +96,10 @@ class GenerationCompletedEvent(StreamingEvent):
     type: EventType = EventType.GENERATION_COMPLETED
     final_content: str = ""
     tool_calls: list[dict[str, Any]] = Field(default_factory=list)
+    rag_context: list[dict[str, Any]] = Field(default_factory=list)
+    issue_category: str = ""
+    priority: str = ""
+    proposed_action: dict[str, Any] | None = None
 
 
 class ErrorEvent(StreamingEvent):

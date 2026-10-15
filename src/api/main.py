@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from src.api.middleware import AuthMiddleware, RateLimitMiddleware, RequestContextMiddleware
-from src.api.routes import approvals, emails, health
+from src.api.routes import approvals, auth, chat, health, ingest
 from src.checkpoint.postgres import close_checkpointer, init_checkpointer
 from src.core.config import get_settings
 from src.core.dependencies import get_container, init_container
@@ -33,7 +33,7 @@ async def lifespan(app: FastAPI):
     setup_langsmith()
     init_container()
 
-    # Initialize PostgreSQL checkpointer (Task 1)
+    # Initialize PostgreSQL checkpointing.
     checkpointer = None
     try:
         checkpointer = await init_checkpointer()
@@ -46,7 +46,7 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning("persistent_store_init_failed", error=str(e))
 
-    # Initialize MCP client (connect to external email/calendar servers)
+    # Initialize the ticket and security-alert MCP mock servers.
     try:
         await init_mcp_client()
     except Exception as e:
@@ -66,22 +66,10 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.error("workflow_compile_failed", error=str(e))
 
-    # Start background worker (Task 12)
-    try:
-        await get_container().task_queue.start()
-    except Exception as e:
-        logger.warning("background_worker_start_failed", error=str(e))
-
     logger.info("application_started", env=get_settings().env)
     yield
     # Graceful shutdown
     logger.info("starting_graceful_shutdown")
-    try:
-        # Stop background workers (cancels in-flight tasks, waits up to 10s)
-        await get_container().task_queue.stop(timeout=10.0)
-    except Exception as e:
-        logger.error("task_queue_stop_failed", error=str(e))
-
     try:
         # Close PostgreSQL checkpointer
         await close_checkpointer()
@@ -98,10 +86,14 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Email Agent",
-    description="Intelligent email assistant with agent-based architecture",
+    title="IT Helpdesk & Security Agent",
+    description=(
+        "Intelligent IT helpdesk assistant with RAG, ticketing, "
+        "and human-in-the-loop approval"
+    ),
     version="0.1.0",
     lifespan=lifespan,
+    telemetry={"auto_configure": False},
 )
 
 # Middleware (order matters — outermost first)
@@ -132,5 +124,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 
 
 app.include_router(health.router)
-app.include_router(emails.router, prefix="/api/v1")
+app.include_router(auth.router, prefix="/api/v1")
+app.include_router(chat.router, prefix="/api/v1")
 app.include_router(approvals.router, prefix="/api/v1")
+app.include_router(ingest.router, prefix="/api/v1")

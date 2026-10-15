@@ -1,3 +1,9 @@
+"""Short-term memory for IT Helpdesk conversations.
+
+Stores recent conversation history per thread/session with TTL-based expiry.
+Chat routes use it to load and return history for continued conversations.
+"""
+
 import asyncio
 from abc import ABC, abstractmethod
 from collections import defaultdict
@@ -11,7 +17,7 @@ logger = get_logger(__name__)
 
 
 class ShortTermMemoryStore(ABC):
-    """Interface for short-term conversation memory."""
+    """Interface for short-term conversation memory (IT Helpdesk sessions)."""
 
     @abstractmethod
     async def add_entry(self, session_id: str, entry: ConversationEntry) -> None: ...
@@ -24,7 +30,11 @@ class ShortTermMemoryStore(ABC):
 
 
 class InMemoryShortTermStore(ShortTermMemoryStore):
-    """In-memory implementation of short-term memory with TTL-based expiry."""
+    """In-memory short-term memory for IT Helpdesk conversations with TTL-based expiry.
+
+    Each IT helpdesk thread (thread_id) gets its own conversation history.
+    Entries expire after TTL (default 1 hour) to prevent unbounded memory growth.
+    """
 
     def __init__(self, ttl_seconds: int = 3600) -> None:
         self._store: dict[str, list[ConversationEntry]] = defaultdict(list)
@@ -32,6 +42,7 @@ class InMemoryShortTermStore(ShortTermMemoryStore):
         self._lock = asyncio.Lock()
 
     async def add_entry(self, session_id: str, entry: ConversationEntry) -> None:
+        """Add a conversation entry to the IT Helpdesk session history."""
         async with self._lock:
             self._store[session_id].append(entry)
             self._evict_expired(session_id)
@@ -39,6 +50,7 @@ class InMemoryShortTermStore(ShortTermMemoryStore):
         logger.debug("short_term_memory_add", session_id=session_id)
 
     async def get_history(self, session_id: str, limit: int = 20) -> list[ConversationEntry]:
+        """Get recent conversation history for an IT Helpdesk thread."""
         async with self._lock:
             self._evict_expired(session_id)
             entries = self._store.get(session_id, [])
@@ -47,12 +59,14 @@ class InMemoryShortTermStore(ShortTermMemoryStore):
         return result
 
     async def clear_session(self, session_id: str) -> None:
+        """Clear conversation history for a completed IT Helpdesk session."""
         async with self._lock:
             self._store.pop(session_id, None)
         MEMORY_OPERATIONS.labels(operation="clear", store_type="short_term").inc()
         logger.info("short_term_memory_cleared", session_id=session_id)
 
     def _evict_expired(self, session_id: str) -> None:
+        """Remove expired entries from the session history."""
         cutoff = datetime.now(UTC) - self._ttl
         self._store[session_id] = [
             e for e in self._store[session_id] if e.timestamp > cutoff
