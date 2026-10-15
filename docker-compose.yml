@@ -1,0 +1,158 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=email_agent
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  ollama-init:
+    image: ollama/ollama:latest
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - OLLAMA_MODELS=llama3.2
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        for model in $${OLLAMA_MODELS}; do
+          echo "Pulling model: $$model"
+          ollama pull "$$model"
+        done
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+  email-agent:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - env=production
+      - LLM_PROVIDER=${LLM_PROVIDER}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_MODEL=${OPENAI_MODEL}
+      - OPENAI_MODEL_REFINE=${OPENAI_MODEL_REFINE}
+      - OPENAI_MODEL_SUMMARIZE=${OPENAI_MODEL_SUMMARIZE}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2:latest}
+      - OLLAMA_MODEL_REFINE=${OLLAMA_MODEL_REFINE:-llama3.2:latest}
+      - OLLAMA_MODEL_SUMMARIZE=${OLLAMA_MODEL_SUMMARIZE:-llama3.2:latest}
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - LOG_LEVEL=INFO
+      - CHROMA_PERSIST_DIR=/app/data/chroma
+      - CORS_ORIGINS=["http://localhost:3000"]
+      - POSTGRES_URI=postgresql://postgres:postgres@postgres:5432/email_agent
+      - CHECKPOINT_POOL_MAX_SIZE=10
+      - RATE_LIMIT_ENABLED=true
+      - RATE_LIMIT_CAPACITY=100
+      - RATE_LIMIT_REFILL_RATE=10.0
+      - RATE_LIMIT_BUCKET_TTL_SECONDS=3600
+      - RATE_LIMIT_MAX_BUCKETS=10000
+      - DEFAULT_USER_ID=docker-user
+      - USER_ID_HEADER_NAME=X-User-ID
+      - CONTEXT_WINDOW_TOKENS=8192
+      - CONTEXT_SUMMARY_THRESHOLD=0.8
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      - LANGCHAIN_ENDPOINT=https://eu.api.smith.langchain.com
+      - LANGCHAIN_API_KEY=${LANGCHAIN_API_KEY}
+      - LANGCHAIN_PROJECT=email-agent
+      - LANGCHAIN_TRACING_V2=true
+      - MCP_EMAIL_URI=http://mcp:9110/email
+      - MCP_CALENDAR_URI=http://mcp:9111/calendar
+    volumes:
+      - chroma_data:/app/data/chroma
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
+      mcp:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/health').raise_for_status()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  mcp:
+    build:
+      context: ./mcp
+    ports:
+      - "9110:9110"  # email
+      - "9111:9111"  # calendar
+      - "9113:9113"  # health
+    environment:
+      - LOG_LEVEL=INFO
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9113/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=7d'
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_PROVISIONING=/etc/grafana/provisioning
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana-dashboard.json:/etc/grafana/provisioning/dashboards/email-agent.json
+      - ./monitoring/grafana-provisioning.yml:/etc/grafana/provisioning/dashboards/dashboard.yml
+      - ./monitoring/grafana-datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  chroma_data:
+  postgres_data:
+  ollama_data:
+  prometheus_data:
+  grafana_data:

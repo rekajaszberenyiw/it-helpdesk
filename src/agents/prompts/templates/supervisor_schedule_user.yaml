@@ -1,0 +1,17 @@
+template: |
+  Analyze this email for follow-up timing:
+
+  Subject: {subject}
+  Body:
+  {body}
+
+  Priority: {priority}
+  Suggested action: {suggested_action}
+
+  Determine if a follow-up is needed and the appropriate timing.
+
+variables:
+  - subject
+  - body
+  - priority
+  - suggested_action

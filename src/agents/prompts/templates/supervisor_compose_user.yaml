@@ -1,0 +1,22 @@
+template: |
+  Draft a reply to this email:
+
+  From: {from_name} <{from_email}>
+  Subject: {subject}
+  Body:
+  {body}
+
+  Thread context:
+  {thread_context}
+
+  User instructions: {instructions}
+
+  First use your tools to gather context, then draft the reply.
+
+variables:
+  - from_name
+  - from_email
+  - subject
+  - body
+  - thread_context
+  - instructions

@@ -1,0 +1,231 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": { "type": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "id": 1,
+      "title": "Agent Invocations",
+      "type": "stat",
+      "targets": [
+        { "expr": "sum(increase(agent_invocations_total{status=\"success\"}[1h]))", "legendFormat": "Success" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "id": 2,
+      "title": "Errors",
+      "type": "stat",
+      "targets": [
+        { "expr": "sum(increase(agent_invocations_total{status=\"error\"}[1h]))", "legendFormat": "Errors" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "id": 3,
+      "title": "Pending Approvals",
+      "type": "stat",
+      "targets": [
+        { "expr": "pending_approvals", "legendFormat": "Pending" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "id": 4,
+      "title": "Emails Processed",
+      "type": "stat",
+      "targets": [
+        { "expr": "sum(increase(emails_processed_total[1h]))", "legendFormat": "Processed" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "id": 5,
+      "title": "MCP Connections",
+      "type": "stat",
+      "targets": [
+        { "expr": "sum(mcp_connections_active)", "legendFormat": "Active" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "s"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "id": 6,
+      "title": "Agent Duration (by agent)",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "rate(agent_duration_seconds_sum{agent_name=\"triage\"}[5m]) / rate(agent_duration_seconds_count{agent_name=\"triage\"}[5m])", "legendFormat": "Triage" },
+        { "expr": "rate(agent_duration_seconds_sum{agent_name=\"compose\"}[5m]) / rate(agent_duration_seconds_count{agent_name=\"compose\"}[5m])", "legendFormat": "Compose" },
+        { "expr": "rate(agent_duration_seconds_sum{agent_name=\"schedule\"}[5m]) / rate(agent_duration_seconds_count{agent_name=\"schedule\"}[5m])", "legendFormat": "Schedule" },
+        { "expr": "rate(agent_duration_seconds_sum{agent_name=\"summarize\"}[5m]) / rate(agent_duration_seconds_count{agent_name=\"summarize\"}[5m])", "legendFormat": "Summarize" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "ops"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "id": 7,
+      "title": "Memory Operations (rate)",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "rate(memory_operations_total{store_type=\"short_term\"}[5m])", "legendFormat": "Short-term" },
+        { "expr": "rate(memory_operations_total{store_type=\"long_term\"}[5m])", "legendFormat": "Long-term" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "id": 8,
+      "title": "Agent Invocations (by agent, 1h)",
+      "type": "bargauge",
+      "targets": [
+        { "expr": "sum by (agent_name) (increase(agent_invocations_total[1h]))", "legendFormat": "{{agent_name}}" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "id": 9,
+      "title": "Emails by Priority (1h)",
+      "type": "bargauge",
+      "targets": [
+        { "expr": "sum by (priority) (increase(emails_processed_total[1h]))", "legendFormat": "{{priority}}" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "reqps"
+        }
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 24 },
+      "id": 14,
+      "title": "Load Test: RPS",
+      "type": "stat",
+      "targets": [
+        { "expr": "load_test_rps", "legendFormat": "RPS" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "ms"
+        }
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 24 },
+      "id": 15,
+      "title": "Load Test: P50 Latency",
+      "type": "stat",
+      "targets": [
+        { "expr": "load_test_latency_p50_ms", "legendFormat": "P50" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "ms"
+        }
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 24 },
+      "id": 16,
+      "title": "Load Test: P95 Latency",
+      "type": "stat",
+      "targets": [
+        { "expr": "load_test_latency_p95_ms", "legendFormat": "P95" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "ms"
+        }
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 24 },
+      "id": 17,
+      "title": "Load Test: P99 Latency",
+      "type": "stat",
+      "targets": [
+        { "expr": "load_test_latency_p99_ms", "legendFormat": "P99" }
+      ]
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["email-agent"],
+  "templating": { "list": [] },
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "Email Agent Dashboard",
+  "uid": "email-agent-dashboard"
+}

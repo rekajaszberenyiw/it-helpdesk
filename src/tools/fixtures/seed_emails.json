@@ -1,0 +1,53 @@
+[
+  {
+    "id": "msg-001",
+    "thread_id": "thread-001",
+    "user_id": "user-a",
+    "from_address": {"name": "Alice Chen", "email": "alice@company.com"},
+    "to_addresses": [{"name": "User", "email": "user@company.com"}],
+    "cc_addresses": [],
+    "subject": "Q3 Budget Review - Action Needed",
+    "body": "Hi,\n\nPlease review the attached Q3 budget proposal and provide your feedback by Friday. The finance team needs final sign-off before the board meeting.\n\nKey changes:\n- Marketing budget increased by 15%\n- Engineering headcount +3\n- Travel budget reduced by 20%\n\nLet me know if you have questions.\n\nBest,\nAlice",
+    "timestamp_offset_minutes": -120,
+    "labels": ["inbox"]
+  },
+  {
+    "id": "msg-002",
+    "thread_id": "thread-001",
+    "user_id": "user-a",
+    "from_address": {"name": "Bob Martinez", "email": "bob@company.com"},
+    "to_addresses": [
+      {"name": "Alice Chen", "email": "alice@company.com"},
+      {"name": "User", "email": "user@company.com"}
+    ],
+    "cc_addresses": [],
+    "subject": "Re: Q3 Budget Review - Action Needed",
+    "body": "Alice,\n\nI've reviewed the proposal. The marketing increase looks justified given our Q2 pipeline results. However, I'm concerned about the travel cut - we have client visits planned in August.\n\nCan we discuss tomorrow?\n\nBob",
+    "timestamp_offset_minutes": -60,
+    "labels": ["inbox"]
+  },
+  {
+    "id": "msg-003",
+    "thread_id": "thread-002",
+    "user_id": "user-a",
+    "from_address": {"name": "Support Bot", "email": "noreply@vendor.io"},
+    "to_addresses": [{"name": "User", "email": "user@company.com"}],
+    "cc_addresses": [],
+    "subject": "Your monthly invoice is ready",
+    "body": "Your invoice for July 2024 is now available. Amount: $2,450.00\nDue date: August 15, 2024\n\nView your invoice at: https://vendor.io/invoices/12345",
+    "timestamp_offset_minutes": -30,
+    "labels": ["inbox"]
+  },
+  {
+    "id": "msg-004",
+    "thread_id": "thread-003",
+    "user_id": "user-b",
+    "from_address": {"name": "Carol Davis", "email": "carol@partner.org"},
+    "to_addresses": [{"name": "User", "email": "user@company.com"}],
+    "cc_addresses": [],
+    "subject": "Partnership Proposal - Urgent",
+    "body": "Dear Team,\n\nI wanted to follow up on our conversation last week about a potential partnership. Our CEO is very interested and would like to schedule a call this week if possible.\n\nPlease let me know your availability for Wednesday or Thursday afternoon.\n\nBest regards,\nCarol Davis\nVP Partnerships",
+    "timestamp_offset_minutes": -15,
+    "labels": ["inbox"]
+  }
+]

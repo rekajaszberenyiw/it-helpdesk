@@ -1,0 +1,21 @@
+template: |
+  Classify this email:
+
+  From: {from_name} <{from_email}>
+  To: {to_addresses}
+  Subject: {subject}
+  Body:
+  {body}
+
+  Additional context from memory:
+  {memory_context}
+
+  First use your tools to gather context about the sender and topic, then classify the email.
+
+variables:
+  - from_name
+  - from_email
+  - to_addresses
+  - subject
+  - body
+  - memory_context
