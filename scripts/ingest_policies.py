@@ -1,6 +1,6 @@
 """Ingest IT policy documents into ChromaDB.
 
-Reads documents from data/sample_rag_docs/, processes them through the
+Reads documents from rag-docs/, processes them through the
 PolicyDocumentIngestor, and stores the resulting chunks in ChromaDB.
 
 Usage:
